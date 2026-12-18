@@ -49,6 +49,17 @@ rules:
     resources: ["volumegroupsnapshots/status"]
     verbs: ["update", "patch"]
 
+  # The policy and binding are applied (server-side apply) or deleted once at
+  # startup by pkg/admissionpolicy. create is needed by server-side apply when
+  # the object does not exist yet and cannot be limited with resourceNames.
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingadmissionpolicies", "validatingadmissionpolicybindings"]
+    verbs: ["create"]
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingadmissionpolicies", "validatingadmissionpolicybindings"]
+    resourceNames: ["ramen-only-volumegroupsnapshot"]
+    verbs: ["patch", "delete"]
+
 ---
 kind: ClusterRoleBinding
 apiVersion: rbac.authorization.k8s.io/v1

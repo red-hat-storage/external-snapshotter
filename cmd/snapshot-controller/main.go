@@ -45,6 +45,7 @@ import (
 
 	"github.com/kubernetes-csi/csi-lib-utils/leaderelection"
 	"github.com/kubernetes-csi/csi-lib-utils/standardflags"
+	"github.com/kubernetes-csi/external-snapshotter/v8/pkg/admissionpolicy"
 	controller "github.com/kubernetes-csi/external-snapshotter/v8/pkg/common-controller"
 	"github.com/kubernetes-csi/external-snapshotter/v8/pkg/features"
 	"github.com/kubernetes-csi/external-snapshotter/v8/pkg/metrics"
@@ -60,6 +61,13 @@ import (
 	logsapi "k8s.io/component-base/logs/api/v1"
 	_ "k8s.io/component-base/logs/json/register"
 )
+
+// vgsAllowedCreatorsEnv holds a comma separated list of usernames (e.g.
+// system:serviceaccount:<namespace>:<name>) allowed to create
+// VolumeGroupSnapshot objects. When set, a ValidatingAdmissionPolicy that
+// denies VolumeGroupSnapshot creation by any other user is created. When unset
+// or empty, the policy is removed.
+const vgsAllowedCreatorsEnv = "VOLUMEGROUPSNAPSHOT_ALLOWED_CREATORS"
 
 // Command line flags
 var (
@@ -261,6 +269,11 @@ func main() {
 	}
 
 	ctx := context.Background()
+
+	if err := admissionpolicy.Ensure(ctx, kubeClient, admissionpolicy.ParseUsernames(os.Getenv(vgsAllowedCreatorsEnv))); err != nil {
+		klog.Errorf("Failed to ensure VolumeGroupSnapshot admission policy: %v", err)
+		os.Exit(1)
+	}
 
 	// handle SIGTERM and SIGINT by cancelling the context.
 	var (
