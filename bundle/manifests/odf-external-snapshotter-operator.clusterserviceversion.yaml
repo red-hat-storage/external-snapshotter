@@ -4,7 +4,7 @@ metadata:
   annotations:
     alm-examples: '[]'
     capabilities: Basic Install
-    createdAt: "2026-09-08T08:03:47Z"
+    createdAt: "2026-12-18T11:45:55Z"
     olm.skipRange: ""
     operators.operatorframework.io/builder: operator-sdk-v1.34.1
     operators.operatorframework.io/operator-type: non-standalone
@@ -141,6 +141,23 @@ spec:
           verbs:
           - update
           - patch
+        - apiGroups:
+          - admissionregistration.k8s.io
+          resources:
+          - validatingadmissionpolicies
+          - validatingadmissionpolicybindings
+          verbs:
+          - create
+        - apiGroups:
+          - admissionregistration.k8s.io
+          resourceNames:
+          - ramen-only-volumegroupsnapshot
+          resources:
+          - validatingadmissionpolicies
+          - validatingadmissionpolicybindings
+          verbs:
+          - patch
+          - delete
         serviceAccountName: odf-external-snapshotter-operator
       deployments:
       - name: odf-external-snapshotter-operator
@@ -167,6 +184,9 @@ spec:
                 - --v=5
                 - --leader-election=true
                 - --feature-gates=CSIVolumeGroupSnapshot=true
+                env:
+                - name: VOLUMEGROUPSNAPSHOT_ALLOWED_CREATORS
+                  value: system:serviceaccount:openshift-dr-system:ramen-dr-cluster-operator
                 image: quay.io/ocs-dev/snapshot-controller:latest
                 imagePullPolicy: IfNotPresent
                 name: odf-external-snapshotter-operator
